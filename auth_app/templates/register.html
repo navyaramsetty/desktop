@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Register</title>
+
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+
+<style>
+body{
+background: linear-gradient(135deg,#0f2027,#203a43,#2c5364);
+height:100vh;
+display:flex;
+justify-content:center;
+align-items:center;
+}
+
+.card{
+border-radius:20px;
+backdrop-filter: blur(10px);
+background: rgba(255,255,255,0.1);
+color:white;
+}
+
+video{
+border-radius:15px;
+width:100%;
+border:2px solid rgba(255,255,255,0.3);
+}
+
+.status{
+font-size:14px;
+text-align:center;
+margin-top:5px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="card p-4 shadow" style="width:420px">
+<h3 class="text-center mb-3">Create Account</h3>
+
+<!-- ✅ FIXED ROUTE -->
+<form method="POST" action="/register" onsubmit="return validateFace()">
+
+<input class="form-control mb-2" name="name" placeholder="Full Name" required>
+<input class="form-control mb-2" name="email" placeholder="Email" required>
+
+<input type="password" class="form-control mb-2" name="password" placeholder="Password" required>
+
+<input class="form-control mb-2" name="phone" placeholder="Phone" required>
+<input class="form-control mb-2" name="address" placeholder="Address" required>
+
+<input type="date" class="form-control mb-3" name="dob" required>
+
+<!-- FACE SECTION -->
+<label class="mb-1">Face ID Verification</label>
+
+<video id="video" autoplay playsinline></video>
+
+<div id="status" class="status text-warning">
+Camera Starting...
+</div>
+
+<button type="button" class="btn btn-warning w-100 mt-2 mb-2" onclick="captureFace()">
+📸 Capture Face
+</button>
+
+<input type="hidden" name="face_data" id="face_data">
+<canvas id="canvas" style="display:none;"></canvas>
+
+<button class="btn btn-primary w-100">Register</button>
+
+</form>
+
+<div class="text-center mt-3">
+<a href="/login" class="text-light">Already have account?</a>
+</div>
+
+</div>
+
+<script>
+
+let faceCaptured = false;
+let videoStream = null;
+
+// Start camera
+window.onload = async function(){
+
+    try{
+        videoStream = await navigator.mediaDevices.getUserMedia({
+            video: { facingMode: "user" },
+            audio: false
+        });
+
+        document.getElementById("video").srcObject = videoStream;
+        document.getElementById("status").innerHTML = "Camera Ready ✅";
+
+    }catch(err){
+        document.getElementById("status").innerHTML = "Camera Error ❌";
+        alert("Camera not available or permission denied");
+        console.log(err);
+    }
+};
+
+// Capture face
+function captureFace(){
+
+    let canvas = document.getElementById("canvas");
+    let video = document.getElementById("video");
+
+    if(video.videoWidth === 0){
+        alert("Camera not ready yet");
+        return;
+    }
+
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+
+    let ctx = canvas.getContext("2d");
+    ctx.drawImage(video,0,0);
+
+    let imageData = canvas.toDataURL("image/jpeg");
+    document.getElementById("face_data").value = imageData;
+
+    faceCaptured = true;
+
+    document.getElementById("status").innerHTML = "Face Captured ✅";
+    document.getElementById("status").className = "status text-success";
+
+    stopCamera();
+}
+
+// Stop camera after capture (security + performance)
+function stopCamera(){
+    if(videoStream){
+        videoStream.getTracks().forEach(track => track.stop());
+    }
+}
+
+// Validate before submit
+function validateFace(){
+
+    if(!faceCaptured){
+        alert("Please capture your face before registering");
+        return false;
+    }
+
+    return true;
+}
+
+</script>
+
+</body>
+</html>
